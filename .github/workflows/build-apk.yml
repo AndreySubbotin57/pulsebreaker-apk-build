@@ -3,18 +3,20 @@ name: Build PulseBreaker 3 APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main]
 
 jobs:
   build-apk:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
-      - name: Download project archive
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
         run: |
-          curl -L --fail --retry 5 -o /tmp/project.zip https://files.catbox.moe/ep450h.zip
           mkdir -p /tmp/project
-          unzip -q /tmp/project.zip -d /tmp/project
+          unzip -q project.zip -d /tmp/project
           ls -la /tmp/project /tmp/project/mobile
 
       - name: Install system dependencies
