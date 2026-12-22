@@ -1,0 +1,64 @@
+name: Build PulseBreaker 3 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Download project archive
+        run: |
+          curl -L --fail --retry 5 -o /tmp/project.zip https://files.catbox.moe/ep450h.zip
+          mkdir -p /tmp/project
+          unzip -q /tmp/project.zip -d /tmp/project
+          ls -la /tmp/project /tmp/project/mobile
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git zip unzip openjdk-17-jdk autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev \
+            cmake libffi-dev libssl-dev automake autopoint
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install buildozer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "cython==0.29.37" buildozer==1.6.0
+
+      - name: Download Stockfish 19 for Android arm64
+        run: |
+          cd /tmp/project/mobile
+          mkdir -p libs/arm64-v8a
+          curl -L --fail --retry 5 -o /tmp/stockfish-android-arm64-universal.tar.gz \
+            https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz
+          mkdir -p /tmp/sf
+          tar -xzf /tmp/stockfish-android-arm64-universal.tar.gz -C /tmp/sf
+          SF_BIN=$(find /tmp/sf -type f -name 'stockfish-android-arm64*' | head -n 1)
+          echo "Stockfish binary: $SF_BIN"
+          test -n "$SF_BIN"
+          cp "$SF_BIN" libs/arm64-v8a/libstockfish.so
+          chmod +x libs/arm64-v8a/libstockfish.so
+          ls -lh libs/arm64-v8a/
+
+      - name: Build debug APK
+        run: |
+          cd /tmp/project/mobile
+          buildozer -v android debug
+          ls -lh bin/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PulseBreaker3-apk
+          path: /tmp/project/mobile/bin/*.apk
+          if-no-files-found: error
