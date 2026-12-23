@@ -1,5 +1,8 @@
 name: Build PulseBreaker 3 APK
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -87,3 +90,15 @@ jobs:
           name: PulseBreaker3-apk
           path: /tmp/project/mobile/bin/*.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.0.0-apk
+          name: PulseBreaker 3 v3.0.0 (Android APK)
+          body: |
+            Готовый отладочный APK приложения «Шахматы против PulseBreaker 3»
+            (arm64-v8a, Android 7.0+, Stockfish 19 встроен как libstockfish.so).
+            Файл: pulsebreaker3-3.0.0-arm64-v8a-debug.apk
+          files: /tmp/project/mobile/bin/*.apk
+          fail_on_unmatched_files: true
